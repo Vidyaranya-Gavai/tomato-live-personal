@@ -1,9 +1,15 @@
-# Runs the app in a container next to PostgreSQL and Redis that already run in Docker.
-# Nothing here starts a database: it joins the networks those containers are on.
+# Local stack: the app, Redis and Redis Insight. PostgreSQL is not started here: it is a
+# shared container that this project reaches over its Docker network.
 #
-#   docker compose up -d --build     build the image and start the app
-#   docker compose logs -f app       follow the logs
-#   docker compose down              stop it
+#   docker compose up -d --build     build the image and start everything
+#   docker compose up -d redis       only Redis (for `npm run start:dev` on the host)
+#   docker compose logs -f app       follow the app's logs
+#   docker compose down              stop and remove the containers (data volumes stay)
+#
+# Networks:
+#   tomato_live_network   this project's own network: app, redis, redis-insight
+#   database              the shared PostgreSQL network (external, see DB_NETWORK)
+# Redis and Redis Insight are on the project network only; only the app joins both.
 #
 # Settings come from .env (the same file `npm run start:dev` uses). Only the
 # connection strings are replaced below, because inside a container "localhost" is
@@ -22,27 +28,68 @@ services:
     env_file: .env
     environment:
       PORT: "3000"
-      # Hosts are the network aliases of the postgres and redis containers.
-      # If DB_PASSWORD has characters such as @ : / or #, percent-encode them here.
+      # "postgres" is the PostgreSQL container's alias on the shared network,
+      # "redis" the service below. Percent-encode @ : / or # in DB_PASSWORD.
       DATABASE_URL: postgresql://${DB_USER:?set DB_USER in .env}:${DB_PASSWORD:?set DB_PASSWORD in .env}@postgres:5432/${DB_NAME:?set DB_NAME in .env}?schema=${DB_SCHEMA:-public}
       REDIS_URL: redis://redis:6379
     ports:
-      # Loopback only. A reverse proxy on this machine (nginx) is what faces the internet.
+      # Loopback only. A reverse proxy on this machine is what would face the internet.
       - "127.0.0.1:${APP_PORT:-3000}:3000"
+    depends_on:
+      redis:
+        condition: service_healthy
     networks:
+      - project
       - database
-      - cache
 
-# The network(s) must already exist, so they are marked external. Postgres and Redis
-# usually share one (the default for both). Set DB_NETWORK / REDIS_NETWORK in .env when
-# they are on different ones; naming the same network twice is fine, it is joined once.
-# Note: Compose prefixes a network with its project name unless the file sets `name:`,
-# so the real name can differ from the one in the other project's file. Check with
-# `docker network ls`.
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    # Same settings as production: BullMQ needs noeviction (an evicted queue key is a
+    # lost job), and AOF keeps queues and rider presence across a restart.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "noeviction"]
+    ports:
+      # Loopback only, for the app run on the host, the tests and the simulator.
+      - "127.0.0.1:${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    networks:
+      - project
+
+  redis-insight:
+    image: redis/redisinsight:latest
+    restart: unless-stopped
+    # Adds this project's Redis to Redis Insight on first start.
+    environment:
+      RI_REDIS_HOST: redis
+      RI_REDIS_PORT: "6379"
+      RI_REDIS_ALIAS: tomato-live
+    ports:
+      - "127.0.0.1:${REDIS_INSIGHT_PORT:-5540}:5540"
+    volumes:
+      - redisinsight:/data
+    depends_on:
+      # Redis must answer first, or the connection above is not added.
+      redis:
+        condition: service_healthy
+    networks:
+      - project
+
 networks:
+  project:
+    name: tomato_live_network
+  # Created by the stack that runs PostgreSQL, so it is external. Compose prefixes a
+  # network with its project name unless the file sets `name:`, so check the real
+  # name with `docker network ls` and set DB_NETWORK in .env.
   database:
     external: true
     name: ${DB_NETWORK:-common_docker_network}
-  cache:
-    external: true
-    name: ${REDIS_NETWORK:-common_docker_network}
+
+volumes:
+  redisdata:
+  redisinsight:

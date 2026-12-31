@@ -84,29 +84,32 @@ curl http://localhost:3000/health/ready    # {"status":"ok","checks":{"database"
 
 ### Run it in Docker
 
-`backend/Dockerfile` builds the app image and `backend/docker-compose.yml` runs it. The compose file
-starts only the app: PostgreSQL and Redis are separate containers that it reaches over a Docker
-network, under the names `postgres` and `redis`.
+`backend/Dockerfile` builds the app image and `backend/docker-compose.yml` runs the local stack:
+the app, Redis 7 and Redis Insight, on the project's own network `tomato_live_network`.
+PostgreSQL is not part of it: it is a shared container that the app reaches over that
+container's network (`DB_NETWORK`), under the name `postgres`. Only the app joins both
+networks; Redis and Redis Insight stay on the project network.
 
 ```bash
-# Once: a network with PostgreSQL and Redis on it (skip if you already have them).
-# The --network-alias names are what the app connects to.
+# Once: a network with PostgreSQL on it (skip if you already have one).
+# The --network-alias name is what the app connects to.
 docker network create common_docker_network
 docker run -d --name tomato-postgres --network common_docker_network --network-alias postgres \
   -e POSTGRES_USER=postgres_user -e POSTGRES_PASSWORD=change-me -e POSTGRES_DB=tomato_live postgres:17
-docker run -d --name tomato-redis --network common_docker_network --network-alias redis redis:7
 
 cd backend
 cp .env.example .env              # DB_USER, DB_PASSWORD and DB_NAME must match the PostgreSQL container
-docker compose up -d --build      # http://127.0.0.1:3000, docs at /docs
+docker compose up -d --build      # app http://127.0.0.1:3000 (docs at /docs), Redis Insight http://127.0.0.1:5540
 docker compose logs -f app
-docker compose down
+docker compose down               # stops everything; the Redis volumes stay
 ```
 
 - On start the container applies pending migrations, then runs the app. `RUN_MIGRATIONS=false` skips the migrations.
 - It reads `.env`, with three values replaced: `PORT`, and `DATABASE_URL` and `REDIS_URL`, because inside a container `localhost` is the container itself. The database URL is built from `DB_USER`, `DB_PASSWORD`, `DB_NAME` and `DB_SCHEMA`; percent-encode any of `@ : / #` in the password.
-- The port is published on `127.0.0.1` only, so the app is not reachable from other machines until a reverse proxy is put in front of it. `APP_PORT` changes the host port.
-- If PostgreSQL and Redis are on different networks, or the network has another name, set `DB_NETWORK` and `REDIS_NETWORK` in `.env`. `docker network ls` shows the real names: Compose prefixes a network with its project name unless the file sets one.
+- Redis runs with the production settings (`noeviction`, AOF) and keeps its data in a volume. Redis Insight is given the project's Redis as `tomato-live`; if it is not listed, add host `redis`, port `6379` (the name on the project network, not `localhost`).
+- Every port is published on `127.0.0.1` only. `APP_PORT`, `REDIS_PORT` and `REDIS_INSIGHT_PORT` change the host ports.
+- To run the app on the host with file watching instead, start only Redis (`docker compose up -d redis`) and use `npm run start:dev`. Stop the app container first: both want port 3000.
+- If PostgreSQL's network has another name, set `DB_NETWORK` in `.env`. `docker network ls` shows the real names: Compose prefixes a network with its project name unless the file sets one.
 - On a server set `NODE_ENV=production`, which makes the app refuse placeholder secrets, and `TRUST_PROXY_HOPS=1` behind a reverse proxy. The production stack below sets both.
 
 ### Deployment
