@@ -17,8 +17,10 @@ import { type OfferJson, OffersService } from '../dispatch/offers.service.js';
 import { Role } from '../generated/prisma/enums.js';
 import { LocationService } from '../location/location.service.js';
 import type { OrderJson } from '../orders/order.mapper.js';
+import { orderSchema } from '../orders/orders.responses.js';
 import { LIMITS, RateLimit } from '../rate-limit/rate-limit.decorators.js';
 import { type LocationPingBody, locationPingSchema, toPing } from './location.schemas.js';
+import { offerListSchema } from './riders.responses.js';
 
 const RIDER_ID = {
   name: 'id',
@@ -78,30 +80,7 @@ export class RidersController {
       'Pending offers still inside their 30 second window, oldest first. `offer_id` and `order_id` identify the offer; ' +
       'the rest is what a rider needs to decide. An offer disappears once it is accepted, rejected or runs out.',
   })
-  @ApiOkResponse({
-    description: 'The rider’s open offers (an empty list when there are none)',
-    schema: {
-      type: 'object',
-      required: ['offers'],
-      properties: {
-        offers: {
-          type: 'array',
-          items: {
-            type: 'object',
-            properties: {
-              offer_id: { type: 'string', format: 'uuid' },
-              order_id: { type: 'string', format: 'uuid' },
-              expires_at: { type: 'string', format: 'date-time' },
-              seconds_left: { type: 'number', example: 24.6 },
-              pickup: { type: 'object', properties: { lat: { type: 'number' }, lng: { type: 'number' } } },
-              dropoff: { type: 'object', properties: { lat: { type: 'number' }, lng: { type: 'number' } } },
-              total: { type: 'number', example: 240 },
-            },
-          },
-        },
-      },
-    },
-  })
+  @ApiOkResponse({ description: 'The rider’s open offers (an empty list when there are none)', standardSchema: offerListSchema })
   @ApiErrorResponses(401, 403, 404, 429)
   async listOffers(
     @CurrentUser() user: AuthUser,
@@ -124,7 +103,7 @@ export class RidersController {
       'order goes to the next rider. Accepting an offer you already accepted returns the same order again, so it is safe to ' +
       'retry after a lost response. 409 `OFFER_NOT_PENDING` if the offer was rejected or its order was cancelled.',
   })
-  @ApiOkResponse({ description: 'The order, now carrying `rider_id`' })
+  @ApiOkResponse({ description: 'The order, now carrying `rider_id`', standardSchema: orderSchema })
   @ApiErrorResponses(401, 403, 404, 409, 429)
   accept(
     @CurrentUser() user: AuthUser,

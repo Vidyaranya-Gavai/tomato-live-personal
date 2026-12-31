@@ -4,6 +4,7 @@ import { Public } from '../auth/auth.decorators.js';
 import { SkipRateLimit } from '../rate-limit/rate-limit.decorators.js';
 import { ApiErrorResponses } from '../common/swagger/api-error-responses.decorator.js';
 import { type WebhookEvent, webhookEventSchema } from './payments.schemas.js';
+import { webhookResultSchema } from './payments.responses.js';
 import { PaymentsService, type WebhookResult } from './payments.service.js';
 import { WebhookSignatureGuard } from './webhook-signature.guard.js';
 
@@ -34,7 +35,7 @@ export class PaymentsController {
   @ApiHeader({ name: 'X-Signature', required: true, description: 't=<unix seconds>,v1=<hex HMAC-SHA256>' })
   @ApiOkResponse({
     description: 'Event received',
-    schema: { example: { status: 'processed' }, properties: { status: { enum: ['processed', 'ignored', 'duplicate'] } } },
+    standardSchema: webhookResultSchema,
   })
   @ApiErrorResponses(400, 401)
   receive(@Body({ schema: webhookEventSchema }) event: WebhookEvent): Promise<WebhookResult> {

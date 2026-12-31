@@ -9,6 +9,7 @@ import { UuidParam } from '../common/validation/uuid-param.decorator.js';
 import { Role } from '../generated/prisma/enums.js';
 import { IDEMPOTENCY_HEADER, IdempotencyKey, REPLAY_HEADER } from './idempotency.js';
 import { OrderLifecycleService } from './order-lifecycle.service.js';
+import { orderSchema } from './orders.responses.js';
 import {
   type ChangeStatusBody,
   changeStatusSchema,
@@ -40,7 +41,10 @@ export class OrdersController {
       'The total is computed from the item prices; `status`, `rider_id` and similar fields in the body are ignored.',
   })
   @ApiHeader({ name: IDEMPOTENCY_HEADER, required: true, description: 'Any unique string up to 255 characters, e.g. a UUID' })
-  @ApiCreatedResponse({ description: 'Order placed, or the stored result of the earlier identical request' })
+  @ApiCreatedResponse({
+    description: 'Order placed, or the stored result of the earlier identical request',
+    standardSchema: orderSchema,
+  })
   @ApiErrorResponses(400, 401, 403, 404, 422)
   async create(
     @CurrentUser() user: AuthUser,
@@ -62,7 +66,7 @@ export class OrdersController {
       'Visible to its customer, its restaurant, its assigned rider and admins. ' +
       'For anyone else, and for an id that is not a UUID, the answer is 404.',
   })
-  @ApiOkResponse({ description: 'The order' })
+  @ApiOkResponse({ description: 'The order', standardSchema: orderSchema })
   @ApiErrorResponses(401, 404)
   get(@CurrentUser() user: AuthUser, @orderId() id: string) {
     return this.lifecycle.getOrder(user, id);
@@ -80,7 +84,7 @@ export class OrdersController {
       'delivers, the customer may cancel only while PLACED, the restaurant until READY, and only an admin once READY. ' +
       'A move that is not in the diagram is 409 `INVALID_TRANSITION` and lists the `allowed` next states.',
   })
-  @ApiOkResponse({ description: 'The updated order' })
+  @ApiOkResponse({ description: 'The updated order', standardSchema: orderSchema })
   @ApiErrorResponses(400, 401, 403, 404, 409)
   changeStatus(
     @CurrentUser() user: AuthUser,

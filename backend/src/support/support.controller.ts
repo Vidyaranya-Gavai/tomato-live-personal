@@ -7,6 +7,7 @@ import { BEARER_AUTH } from '../common/swagger/setup-swagger.js';
 import { Role } from '../generated/prisma/enums.js';
 import { LIMITS, RateLimit } from '../rate-limit/rate-limit.decorators.js';
 import { type AskBody, askSchema, type DelaysQuery, delaysQuerySchema } from './support.schemas.js';
+import { delayReportSchema, supportAnswerSchema } from './support.responses.js';
 import { SupportService } from './support.service.js';
 
 @ApiTags('support')
@@ -32,7 +33,7 @@ export class SupportController {
       "caller's most recent order is used. `message` or `query` are accepted in place of `question`, `orderId` in " +
       'place of `order_id`. An order the caller cannot see is 404.',
   })
-  @ApiOkResponse({ description: 'The answer, with the order facts it is based on' })
+  @ApiOkResponse({ description: 'The answer, with the order facts it is based on', standardSchema: supportAnswerSchema })
   @ApiErrorResponses(400, 401, 404, 429)
   ask(@CurrentUser() user: AuthUser, @Body({ schema: askSchema }) body: AskBody) {
     return this.support.ask(user, body);
@@ -49,7 +50,7 @@ export class SupportController {
       'rule-based (no model), so it is repeatable. Late orders come first, the most overdue at the top, and `counts` ' +
       'totals each reason.',
   })
-  @ApiOkResponse({ description: 'Delay report' })
+  @ApiOkResponse({ description: 'Delay report', standardSchema: delayReportSchema })
   @ApiErrorResponses(400, 401, 403)
   delays(@Query({ schema: delaysQuerySchema }) query: DelaysQuery) {
     return this.support.delays(query);

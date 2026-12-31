@@ -5,6 +5,7 @@ import { LIMITS, RateLimit } from '../rate-limit/rate-limit.decorators.js';
 import { BEARER_AUTH } from '../common/swagger/setup-swagger.js';
 import { CurrentUser, Public } from './auth.decorators.js';
 import { loginSchema, type LoginBody, registerSchema, type RegisterBody } from './auth.schemas.js';
+import { authResultSchema, publicUserSchema } from './auth.responses.js';
 import { AuthService } from './auth.service.js';
 import type { AuthUser } from './auth.types.js';
 
@@ -22,7 +23,7 @@ export class AuthController {
       'Roles: CUSTOMER, RIDER, RESTAURANT (a restaurant also needs its `restaurant` details). ' +
       'Admins cannot self-register. Returns a token, so the caller is signed in straight away.',
   })
-  @ApiCreatedResponse({ description: 'Account created' })
+  @ApiCreatedResponse({ description: 'Account created and signed in', standardSchema: authResultSchema })
   @ApiErrorResponses(400, 409, 429)
   register(@Body({ schema: registerSchema }) body: RegisterBody) {
     return this.auth.register(body);
@@ -34,7 +35,7 @@ export class AuthController {
   // Signing in creates nothing, so 200 rather than 201.
   @HttpCode(200)
   @ApiOperation({ summary: 'Sign in with email and password' })
-  @ApiOkResponse({ description: 'Signed in' })
+  @ApiOkResponse({ description: 'Signed in', standardSchema: authResultSchema })
   @ApiErrorResponses(400, 401, 429)
   login(@Body({ schema: loginSchema }) body: LoginBody) {
     return this.auth.login(body);
@@ -43,7 +44,7 @@ export class AuthController {
   @Get('me')
   @ApiBearerAuth(BEARER_AUTH)
   @ApiOperation({ summary: 'The signed-in account' })
-  @ApiOkResponse({ description: 'The caller\'s profile' })
+  @ApiOkResponse({ description: 'The caller\'s profile', standardSchema: publicUserSchema })
   @ApiErrorResponses(401)
   me(@CurrentUser() user: AuthUser) {
     return this.auth.getProfile(user.id);

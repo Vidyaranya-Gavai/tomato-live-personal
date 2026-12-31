@@ -1,7 +1,11 @@
 import type { INestApplication } from '@nestjs/common';
-import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { DocumentBuilder, type SchemaObject, SwaggerModule } from '@nestjs/swagger';
+import { z } from 'zod';
+import { trackingEndSchema, trackingStateSchema } from '../../tracking/tracking.responses.js';
 
 export const BEARER_AUTH = 'bearer';
+
+const STREAM_SCHEMAS = { TrackingState: trackingStateSchema, TrackingEnd: trackingEndSchema };
 
 // Serves Swagger UI at /docs and the raw OpenAPI document at /docs-json.
 // Both stay outside any global route prefix on purpose: the brief asks for /docs.
@@ -32,6 +36,13 @@ export function setupSwagger(app: INestApplication): void {
     document.paths['/docs-json'] = {
       get: { summary: 'This OpenAPI document', responses: { '200': { description: 'The OpenAPI document' } } },
     };
+    // Message shapes of the tracking stream, which has no JSON body to hang them on.
+    document.components ??= {};
+    document.components.schemas ??= {};
+    for (const [name, schema] of Object.entries(STREAM_SCHEMAS)) {
+      const { $schema: _dialect, ...json } = z.toJSONSchema(schema, { target: 'openapi-3.0' });
+      document.components.schemas[name] = json as SchemaObject;
+    }
     return document;
   };
 

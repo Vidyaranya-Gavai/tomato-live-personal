@@ -59,7 +59,7 @@ export class TrackingController {
       'A user may hold a limited number of streams open at once (429 `RATE_LIMITED`).',
   })
   @ApiOkResponse({
-    description: 'An event stream',
+    description: 'An event stream. Each `data:` line is JSON: a `TrackingState` for every event except `end`, whose data is a `TrackingEnd` (both in the schemas below).',
     content: { 'text/event-stream': { schema: { type: 'string' }, example: STREAM_EXAMPLE } },
   })
   @ApiErrorResponses(401, 404, 429, 503)

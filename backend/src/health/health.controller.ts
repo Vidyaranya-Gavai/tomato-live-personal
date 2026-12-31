@@ -1,5 +1,6 @@
 import { Controller, Get, Logger } from '@nestjs/common';
 import { ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { z } from 'zod';
 import { Public } from '../auth/auth.decorators.js';
 import { withTimeout } from '../common/with-timeout.js';
 import { AppException } from '../common/errors/app.exception.js';
@@ -11,6 +12,15 @@ import { RedisService } from '../redis/redis.service.js';
 const CHECK_TIMEOUT_MS = 2_000;
 
 type CheckResult = 'up' | 'down';
+
+// Documentation schemas for the two probes.
+const livenessSchema = z.object({ status: z.literal('ok') }).meta({ id: 'Liveness' });
+const readinessSchema = z
+  .object({
+    status: z.literal('ok'),
+    checks: z.object({ database: z.enum(['up', 'down']), redis: z.enum(['up', 'down']) }),
+  })
+  .meta({ id: 'Readiness' });
 
 // Outside the /api prefix on purpose (see app.setup.ts): load balancers and
 // uptime monitors expect probes at a fixed, unversioned path.
@@ -30,19 +40,16 @@ export class HealthController {
   // Liveness: the process is up and serving requests. Touches no dependency, so a
   // database outage never makes the platform restart a healthy process.
   @Get()
-  @ApiOkResponse({ description: 'Process is alive', schema: { example: { status: 'ok' } } })
-  liveness() {
+  @ApiOkResponse({ description: 'Process is alive', standardSchema: livenessSchema })
+  liveness(): z.infer<typeof livenessSchema> {
     return { status: 'ok' };
   }
 
   // Readiness: Postgres and Redis both answer. Use this to decide whether to send traffic.
   @Get('ready')
-  @ApiOkResponse({
-    description: 'All dependencies reachable',
-    schema: { example: { status: 'ok', checks: { database: 'up', redis: 'up' } } },
-  })
+  @ApiOkResponse({ description: 'All dependencies reachable', standardSchema: readinessSchema })
   @ApiErrorResponses(503)
-  async readiness() {
+  async readiness(): Promise<z.infer<typeof readinessSchema>> {
     const [database, redis] = await Promise.all([
       this.check('database', () => this.prisma.$queryRaw`SELECT 1`),
       this.check('redis', () => this.redis.ping()),

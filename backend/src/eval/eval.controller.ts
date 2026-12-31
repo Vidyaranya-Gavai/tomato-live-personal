@@ -5,6 +5,7 @@ import { LIMITS, RateLimit } from '../rate-limit/rate-limit.decorators.js';
 import { ApiErrorResponses } from '../common/swagger/api-error-responses.decorator.js';
 import { type CreateActorsBody, createActorsSchema } from './eval.schemas.js';
 import { EvalEnabledGuard } from './eval-enabled.guard.js';
+import { actorsResultSchema } from './eval.responses.js';
 import { EvalService } from './eval.service.js';
 
 @ApiTags('eval')
@@ -25,16 +26,7 @@ export class EvalController {
       'A restaurant `id` is the restaurant itself (use it as `restaurant_id` on an order); its token belongs to its owner. ' +
       'These accounts have no password: sign in with the returned token as `Authorization: Bearer <token>`.',
   })
-  @ApiCreatedResponse({
-    description: 'The new actors',
-    schema: {
-      example: {
-        riders: [{ id: '…', token: '…', capacity: 2 }],
-        restaurants: [{ id: '…', token: '…' }],
-        customers: [{ id: '…', token: '…' }],
-      },
-    },
-  })
+  @ApiCreatedResponse({ description: 'The new actors', standardSchema: actorsResultSchema })
   @ApiErrorResponses(400, 404, 429)
   createActors(@Body({ schema: createActorsSchema }) body: CreateActorsBody) {
     return this.evalService.createActors(body);
