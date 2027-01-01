@@ -70,7 +70,7 @@ describe('OpenAPI document (e2e)', () => {
   });
 
   it('names the shared shapes so clients can import them', () => {
-    for (const name of ['Order', 'AuthResult', 'User', 'Offer', 'OfferList', 'SupportAnswer', 'DelayReport', 'TrackingState', 'TrackingEnd', 'Restaurant', 'RestaurantList', 'RestaurantWithMenu', 'MenuItem', 'MyRestaurants', 'OrderList', 'OrderListItem', 'OrderEvent', 'OrderEventList']) {
+    for (const name of ['Order', 'AuthResult', 'User', 'Offer', 'OfferList', 'SupportAnswer', 'DelayReport', 'TrackingState', 'TrackingEnd', 'Restaurant', 'RestaurantList', 'RestaurantWithMenu', 'MenuItem', 'MyRestaurants', 'OrderList', 'OrderListItem', 'OrderEvent', 'OrderEventList', 'MockCheckoutResult']) {
       expect(doc.components.schemas[name], name).toBeDefined();
     }
     expect(doc.paths['/api/orders/{id}'].get.responses?.['200'].content?.['application/json'].schema).toEqual({

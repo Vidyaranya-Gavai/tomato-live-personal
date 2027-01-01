@@ -19,6 +19,8 @@ export const LIMITS = {
   trackStream: 60,
   // Each question can cost several paid model calls. A person asks a handful; a script is cut off.
   supportAsk: 20,
+  // A demo checkout button. A person pays for an order once; a script is cut off.
+  mockCheckout: 30,
 } as const;
 
 const WINDOW_MS = 60_000;

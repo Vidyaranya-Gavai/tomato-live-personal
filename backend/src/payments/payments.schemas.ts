@@ -16,3 +16,7 @@ export const paymentSucceededSchema = z.object({
   amount: z.union([z.number().finite().nonnegative(), z.string().regex(/^\d{1,10}(\.\d{1,2})?$/)]),
 });
 export type PaymentSucceeded = z.infer<typeof paymentSucceededSchema>;
+
+// The mock checkout names the order to pay for; the amount is never the caller's to say.
+export const mockCheckoutSchema = z.object({ order_id: z.uuid() });
+export type MockCheckoutBody = z.infer<typeof mockCheckoutSchema>;

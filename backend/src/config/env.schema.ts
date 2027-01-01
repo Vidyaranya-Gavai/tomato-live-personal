@@ -52,6 +52,9 @@ export const envSchema = z
 
     // Enables POST /api/eval/actors for the automated test harness.
     EVAL_ENDPOINTS_ENABLED: booleanFlag.default(false),
+    // Enables POST /api/payments/mock-checkout, which lets a customer pay for their own order with the mock
+    // provider (for demos and the frontends). Never on where real money would be involved.
+    MOCK_PAYMENTS_ENABLED: booleanFlag.default(false),
 
     // Rate limiting. The global limit is per caller (signed-in user, otherwise client IP).
     // Stricter limits on sign-in, sign-up and the eval hook are fixed in code.

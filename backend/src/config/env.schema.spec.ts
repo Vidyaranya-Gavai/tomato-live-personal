@@ -27,6 +27,7 @@ describe('envSchema', () => {
       JWT_EXPIRES_IN: '1d',
       WEBHOOK_TOLERANCE_SECONDS: 300,
       EVAL_ENDPOINTS_ENABLED: false,
+      MOCK_PAYMENTS_ENABLED: false,
       OFFER_TIMEOUT_SECONDS: 30,
       RIDER_OFFLINE_AFTER_SECONDS: 60,
       PRESENCE_SWEEP_INTERVAL_SECONDS: 10,
@@ -65,6 +66,14 @@ describe('envSchema', () => {
     ['0', false],
   ])('parses EVAL_ENDPOINTS_ENABLED=%s as %s', (raw, expected) => {
     expect(parse({ EVAL_ENDPOINTS_ENABLED: raw }).data?.EVAL_ENDPOINTS_ENABLED).toBe(expected);
+  });
+
+  it.each([
+    ['true', true],
+    ['false', false],
+  ])('parses MOCK_PAYMENTS_ENABLED=%s as %s, and leaves it off when unset', (raw, expected) => {
+    expect(parse({ MOCK_PAYMENTS_ENABLED: raw }).data?.MOCK_PAYMENTS_ENABLED).toBe(expected);
+    expect(parse().data?.MOCK_PAYMENTS_ENABLED).toBe(false);
   });
 
   it('rejects an unrecognised boolean instead of treating it as true', () => {

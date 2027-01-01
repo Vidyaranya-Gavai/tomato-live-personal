@@ -84,7 +84,7 @@ next ping, jobs are re-queued by the recovery sweep, and streams re-read the dat
 | --- | --- |
 | `auth` | Register, login, JWT, a global auth guard and a roles guard, the admin seed |
 | `orders` | Order creation with `Idempotency-Key`, pricing, the transition table, status changes and their side effects |
-| `payments` | The webhook: HMAC check on the raw bytes, idempotent by event id, marks the order PAID |
+| `payments` | The webhook: HMAC check on the raw bytes, idempotent by event id, marks the order PAID. Also the mock checkout (off by default): it signs an event for the order total and runs it through that same check and handler |
 | `location` | Rider pings (one Lua script), nearest-rider search, presence and the offline sweeper |
 | `dispatch` | The dispatch and offer-timeout queues and workers, candidate search, the offer transaction, accept and reject, the recovery sweep |
 | `riders` | Rider-facing endpoints: location, offers list, accept, reject |
