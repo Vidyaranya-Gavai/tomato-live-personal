@@ -64,6 +64,14 @@ export const envSchema = z
     // Behind one, every request appears to come from the proxy unless this is set, and
     // all clients would then share a single rate-limit bucket.
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+    // Shared with the frontends' server-side proxy. A request that carries it in X-BFF-Secret is counted
+    // against the address in its X-Client-IP header instead of the proxy's own, so each visitor gets
+    // their own sign-in limit. Unset, or when the secret is wrong, that header is ignored. An empty
+    // value means unset.
+    BFF_SHARED_SECRET: z.preprocess(
+      (value) => (value === '' ? undefined : value),
+      z.string().min(32, 'BFF_SHARED_SECRET must be at least 32 characters').optional(),
+    ),
 
     // Dispatch timings from the brief: 30 s to accept, 60 s silence = offline.
     OFFER_TIMEOUT_SECONDS: positiveInt.default(30),

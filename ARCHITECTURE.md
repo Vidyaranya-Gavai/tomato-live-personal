@@ -91,7 +91,8 @@ next ping, jobs are re-queued by the recovery sweep, and streams re-read the dat
 | `admin` | The ops dashboard: every rider with their state in one paged read (positions fetched in one Redis pipeline), and the day's overview (orders by status, average stage times, online riders), with the day's bounds worked out by PostgreSQL in the requested time zone |
 | `tracking` | SSE streams, the Redis pub/sub hub, the ETA estimate |
 | `support` | AI support: order facts, delay rules, the model's tools and loop, the grounding check, the ops delay report |
-| `rate-limit` | Redis-backed throttler storage and per-route limits |
+| `rate-limit` | Redis-backed throttler storage and per-route limits. Counts a caller as the user, else an IP: the connection's, or (for a frontend's server, proving itself with a shared secret) the visitor address it forwards |
+| `seed` | The `db:seed` command, not part of the running app: adds demo restaurants, menus, customers and riders, and changes nothing that already exists. Refuses production |
 | `queue`, `redis`, `db`, `config`, `health`, `eval`, `common` | Infrastructure: BullMQ setup, clients, validated config, liveness and readiness, the test hook, errors, validation, Swagger |
 
 Modules depend on each other through services, never through each other's tables. Other modules tell tracking that an order changed by
@@ -427,6 +428,7 @@ flowchart LR
 | Webhook answers `200 ignored` for events it cannot apply | A provider retries any non-2xx forever | A wrong-amount payment needs a human to look at the record | Alerting on `ignored` events, refunds |
 | Roles from the JWT, no lookup per request | Location pings stay free of database reads | A role change or deleted account takes effect at token expiry (1 day) | Short-lived tokens with refresh, or a revocation list in Redis |
 | Rate limiter fails open | A Redis outage does not take the API down | No limiting during the outage | Same, with alerting |
+| A frontend's forwarded visitor address is trusted only with a shared secret | Each visitor gets their own limit instead of all sharing the frontend server's; a stranger cannot pick whose limit to spend | One more secret to keep equal in the API and every frontend; a leaked secret lets its holder name any address | Per-frontend secrets with rotation, or mutual TLS between the frontends and the API |
 | Delay reasons by rules, model only for wording, answers checked | Grounded, repeatable, testable; a wrong model answer costs a plainer answer, never a false one | Pattern-based check is English-only; thresholds are guesses | Thresholds learned from delivery data; structured output from the model |
 | One EC2 instance with Compose | Cheap, enough for the brief's load, fully under my control | Single point of failure, no automated backups | Managed PostgreSQL and Redis, containers on ECS or Kubernetes behind a load balancer |
 

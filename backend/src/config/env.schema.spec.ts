@@ -76,6 +76,22 @@ describe('envSchema', () => {
     expect(parse().data?.MOCK_PAYMENTS_ENABLED).toBe(false);
   });
 
+  it('leaves the frontend proxy secret unset unless given, and reads it when it is long enough', () => {
+    const secret = 'x'.repeat(32);
+    expect(parse().data?.BFF_SHARED_SECRET).toBeUndefined();
+    expect(parse({ BFF_SHARED_SECRET: secret }).data?.BFF_SHARED_SECRET).toBe(secret);
+  });
+
+  it('treats an empty BFF_SHARED_SECRET as unset', () => {
+    const result = parse({ BFF_SHARED_SECRET: '' });
+    expect(result.success).toBe(true);
+    expect(result.data?.BFF_SHARED_SECRET).toBeUndefined();
+  });
+
+  it.each(['short', 'change-me', 'x'.repeat(31)])('rejects a BFF_SHARED_SECRET of %s (under 32 characters)', (secret) => {
+    expect(issuePaths(parse({ BFF_SHARED_SECRET: secret }))).toContain('BFF_SHARED_SECRET');
+  });
+
   it('rejects an unrecognised boolean instead of treating it as true', () => {
     expect(issuePaths(parse({ EVAL_ENDPOINTS_ENABLED: 'yes' }))).toContain('EVAL_ENDPOINTS_ENABLED');
   });

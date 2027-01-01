@@ -20,6 +20,7 @@
     "db:migrate:deploy": "prisma migrate deploy",
     "db:status": "prisma migrate status",
     "db:studio": "prisma studio",
+    "db:seed": "nest build && node --env-file-if-exists=.env dist/seed/main.js",
     "webhook:send": "node --env-file=.env scripts/send-webhook.ts",
     "simulate": "node scripts/simulate.ts",
     "test": "vitest run",
