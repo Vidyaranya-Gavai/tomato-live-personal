@@ -1,0 +1,84 @@
+[
+  {
+    "name": "validation",
+    "method": "POST",
+    "path": "/api/auth/register",
+    "status": 400,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-request-id": "req_65265955c25d40a3"
+    },
+    "body": {
+      "error": {
+        "code": "VALIDATION_FAILED",
+        "message": "Request validation failed",
+        "details": {
+          "errors": [
+            {
+              "field": "role",
+              "message": "Invalid discriminator value. Expected 'CUSTOMER' | 'RIDER' | 'RESTAURANT'"
+            }
+          ]
+        },
+        "request_id": "req_65265955c25d40a3"
+      }
+    }
+  },
+  {
+    "name": "invalid-credentials",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-request-id": "req_d44c5ff266d641d0"
+    },
+    "body": {
+      "error": {
+        "code": "INVALID_CREDENTIALS",
+        "message": "Invalid email or password",
+        "request_id": "req_d44c5ff266d641d0"
+      }
+    }
+  },
+  {
+    "name": "unauthenticated",
+    "method": "GET",
+    "path": "/api/auth/me",
+    "status": 401,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-request-id": "req_203da76f9d844a32"
+    },
+    "body": {
+      "error": {
+        "code": "UNAUTHENTICATED",
+        "message": "Missing bearer token",
+        "request_id": "req_203da76f9d844a32"
+      }
+    }
+  },
+  {
+    "name": "rate-limited",
+    "method": "POST",
+    "path": "/api/auth/login",
+    "status": 429,
+    "headers": {
+      "content-type": "application/json; charset=utf-8",
+      "x-request-id": "req_35c015a8f4a4426b",
+      "retry-after": "60"
+    },
+    "body": {
+      "error": {
+        "code": "RATE_LIMITED",
+        "message": "Too many requests. Try again in 60 seconds",
+        "details": {
+          "retry_after_seconds": 60,
+          "limit": 10,
+          "window_seconds": 60
+        },
+        "request_id": "req_35c015a8f4a4426b"
+      }
+    }
+  }
+]

@@ -1,0 +1,4 @@
+{
+  "extends": "@tomato/config/tsconfig.library.json",
+  "include": ["src"]
+}

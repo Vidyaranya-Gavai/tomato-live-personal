@@ -1,0 +1,14 @@
+{
+  "name": "@tomato/api-generator",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Regenerates packages/api/src/schema.d.ts from the backend's OpenAPI document (kept apart so it can use TypeScript 5, which openapi-typescript supports)",
+  "type": "module",
+  "scripts": {
+    "generate": "node generate.mjs"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3"
+  }
+}
