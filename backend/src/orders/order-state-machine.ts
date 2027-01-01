@@ -55,6 +55,13 @@ export interface OrderParties {
   riderId: string | null;
 }
 
+// The people an order belongs to, from a row that includes its restaurant's owner.
+export const partiesOf = (order: { customerId: string; riderId: string | null; restaurant: { ownerUserId: string } }): OrderParties => ({
+  customerId: order.customerId,
+  riderId: order.riderId,
+  restaurantOwnerId: order.restaurant.ownerUserId,
+});
+
 // How `user` relates to the order. An empty set means the order is none of their
 // business, and callers treat it as "not found".
 export function capacitiesOf(user: AuthUser, order: OrderParties): Set<Capacity> {

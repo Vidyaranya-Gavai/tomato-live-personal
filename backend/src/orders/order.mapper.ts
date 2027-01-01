@@ -1,5 +1,5 @@
-import type { Order } from '../generated/prisma/client.js';
-import type { OrderStatus, PaymentStatus } from '../generated/prisma/enums.js';
+import type { Order, OrderEvent } from '../generated/prisma/client.js';
+import type { OrderStatus, PaymentStatus, Role } from '../generated/prisma/enums.js';
 import type { OrderItem } from './pricing.js';
 
 // What the API returns for an order. Always includes id, status and total.
@@ -49,3 +49,43 @@ export function toOrderJson(order: Order): OrderJson {
     cancelled_at: iso(order.cancelledAt),
   };
 }
+
+// One order in a list: the order as `GET /api/orders/:id` gives it, plus the restaurant's name, so a
+// screen of orders needs no second request per row.
+// (Written out as one object type rather than an intersection: the response schema checks for an exact match.)
+type WithRestaurantName = OrderJson & { restaurant_name: string };
+export type OrderListItemJson = { [K in keyof WithRestaurantName]: WithRestaurantName[K] };
+
+export const toOrderListItemJson = (order: Order & { restaurant: { name: string } }): OrderListItemJson => ({
+  ...toOrderJson(order),
+  restaurant_name: order.restaurant.name,
+});
+
+export type OrderListJson = { orders: OrderListItemJson[]; next_cursor: string | null };
+
+// One line of an order's timeline.
+export interface OrderEventJson {
+  id: number;
+  type: string;
+  from_status: OrderStatus | null;
+  to_status: OrderStatus | null;
+  // Who did it; null when the system did (dispatch, offer timeouts, the payment provider).
+  actor_role: Role | null;
+  // The event's details (which rider was offered, at what distance, the payment id). Only admins get
+  // them: a customer or restaurant must not learn which riders were approached, or payment internals.
+  payload: Record<string, unknown> | null;
+  created_at: string;
+}
+
+export const toOrderEventJson = (
+  event: OrderEvent & { actor: { role: Role } | null },
+  includePayload: boolean,
+): OrderEventJson => ({
+  id: event.id,
+  type: event.type,
+  from_status: event.fromStatus,
+  to_status: event.toStatus,
+  actor_role: event.actor?.role ?? null,
+  payload: includePayload ? ((event.payload as Record<string, unknown> | null) ?? null) : null,
+  created_at: event.createdAt.toISOString(),
+});

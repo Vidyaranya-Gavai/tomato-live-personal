@@ -180,6 +180,8 @@ model Order {
   @@index([riderId])
   @@index([customerId, createdAt])
   @@index([restaurantId, status])
+  // The newest-first feed of every order (the admin list) and the paging inside it.
+  @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@map("orders")
 }
 

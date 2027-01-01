@@ -1,4 +1,4 @@
-import { Body, Controller, Get, HttpCode, Post, Res } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Post, Query, Res } from '@nestjs/common';
 import { ApiBearerAuth, ApiCreatedResponse, ApiHeader, ApiOkResponse, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { CurrentUser, Roles } from '../auth/auth.decorators.js';
@@ -9,12 +9,15 @@ import { UuidParam } from '../common/validation/uuid-param.decorator.js';
 import { Role } from '../generated/prisma/enums.js';
 import { IDEMPOTENCY_HEADER, IdempotencyKey, REPLAY_HEADER } from './idempotency.js';
 import { OrderLifecycleService } from './order-lifecycle.service.js';
-import { orderSchema } from './orders.responses.js';
+import { OrdersQueryService } from './orders-query.service.js';
+import { orderEventListSchema, orderListSchema, orderSchema } from './orders.responses.js';
 import {
   type ChangeStatusBody,
   changeStatusSchema,
   type CreateOrderBody,
   createOrderSchema,
+  type ListOrdersQuery,
+  listOrdersQuerySchema,
 } from './orders.schemas.js';
 import { OrdersService } from './orders.service.js';
 
@@ -28,6 +31,7 @@ export class OrdersController {
   constructor(
     private readonly orders: OrdersService,
     private readonly lifecycle: OrderLifecycleService,
+    private readonly queries: OrdersQueryService,
   ) {}
 
   @Post()
@@ -58,6 +62,21 @@ export class OrdersController {
     return result.body;
   }
 
+  @Get()
+  @ApiOperation({
+    summary: 'List my orders',
+    description:
+      'Newest first, in pages of `limit` (default 20, at most 50): pass `next_cursor` back as `cursor`. ' +
+      'A customer gets their own orders, a restaurant the orders of the restaurants they own, a rider the orders assigned to them, ' +
+      'and an admin every order. `status` (one or several, comma-separated), `restaurant_id` and `rider_id` only narrow that; ' +
+      'asking for someone else\'s ids gives an empty list, never their orders. Each order carries `restaurant_name`.',
+  })
+  @ApiOkResponse({ description: 'One page of orders', standardSchema: orderListSchema })
+  @ApiErrorResponses(400, 401, 429)
+  list(@CurrentUser() user: AuthUser, @Query({ schema: listOrdersQuerySchema }) query: ListOrdersQuery) {
+    return this.queries.list(user, query);
+  }
+
   @Get(':id')
   @idParam()
   @ApiOperation({
@@ -70,6 +89,21 @@ export class OrdersController {
   @ApiErrorResponses(401, 404)
   get(@CurrentUser() user: AuthUser, @orderId() id: string) {
     return this.lifecycle.getOrder(user, id);
+  }
+
+  @Get(':id/events')
+  @idParam()
+  @ApiOperation({
+    summary: 'An order\'s timeline',
+    description:
+      'Every event of the order, oldest first: placed, paid, each status change, offers to riders, the rider being assigned. ' +
+      'Visible to the same people as `GET /api/orders/:id`; for anyone else the answer is 404. ' +
+      'The `payload` (which rider was offered the order, and similar) is given to admins only.',
+  })
+  @ApiOkResponse({ description: 'The timeline', standardSchema: orderEventListSchema })
+  @ApiErrorResponses(401, 404, 429)
+  events(@CurrentUser() user: AuthUser, @orderId() id: string) {
+    return this.queries.events(user, id);
   }
 
   @Post(':id/status')

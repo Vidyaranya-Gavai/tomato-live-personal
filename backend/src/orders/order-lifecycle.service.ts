@@ -7,7 +7,7 @@ import type { Prisma } from '../generated/prisma/client.js';
 import type { OrderStatus } from '../generated/prisma/enums.js';
 import { estimateEta } from '../tracking/eta.js';
 import { TrackingPublisher } from '../tracking/tracking.publisher.js';
-import { allowedNext, capacitiesOf, findRule } from './order-state-machine.js';
+import { allowedNext, capacitiesOf, findRule, partiesOf } from './order-state-machine.js';
 import { type OrderJson, toOrderJson } from './order.mapper.js';
 import type { ChangeStatusBody } from './orders.schemas.js';
 
@@ -41,7 +41,7 @@ export class OrderLifecycleService {
   // confirm that an id is real.
   async getOrder(user: AuthUser, orderId: string): Promise<OrderJson> {
     const order = await this.prisma.order.findUnique({ where: { id: orderId }, include: withOwner });
-    if (!order || capacitiesOf(user, this.parties(order)).size === 0) throw orderNotFound();
+    if (!order || capacitiesOf(user, partiesOf(order)).size === 0) throw orderNotFound();
     return toOrderJson(order);
   }
 
@@ -64,7 +64,7 @@ export class OrderLifecycleService {
 
     const updated = await this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({ where: { id: orderId }, include: withOwner });
-      const capacities = order ? capacitiesOf(user, this.parties(order)) : undefined;
+      const capacities = order ? capacitiesOf(user, partiesOf(order)) : undefined;
       if (!order || !capacities || capacities.size === 0) throw orderNotFound();
 
       const from = order.status;
@@ -219,13 +219,5 @@ export class OrderLifecycleService {
       to,
       allowed: allowedNext(from),
     });
-  }
-
-  private parties(order: { customerId: string; riderId: string | null; restaurant: { ownerUserId: string } }) {
-    return {
-      customerId: order.customerId,
-      riderId: order.riderId,
-      restaurantOwnerId: order.restaurant.ownerUserId,
-    };
   }
 }

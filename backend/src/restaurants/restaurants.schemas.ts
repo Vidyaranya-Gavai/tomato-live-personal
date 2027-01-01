@@ -1,17 +1,13 @@
 import { z } from 'zod';
-
-// In a query string an empty value means "not given"; z.coerce would turn it into 0.
-const blankIsAbsent = <T extends z.ZodType>(schema: T) => z.preprocess((value) => (value === '' ? undefined : value), schema);
-
-export const DEFAULT_PAGE_SIZE = 20;
-export const MAX_PAGE_SIZE = 50;
+import { cursorParam, limitParam } from '../common/pagination/page.js';
+import { blankIsAbsent } from '../common/validation/query.js';
 
 export const listRestaurantsQuerySchema = z
   .object({
     near_lat: blankIsAbsent(z.coerce.number().min(-90).max(90).optional()).describe('With near_lng: nearest first, and distance_m is filled in'),
     near_lng: blankIsAbsent(z.coerce.number().min(-180).max(180).optional()),
-    limit: z.coerce.number().int().min(1).max(MAX_PAGE_SIZE).default(DEFAULT_PAGE_SIZE),
-    cursor: z.string().min(1).max(500).optional().describe('`next_cursor` from the previous page'),
+    limit: limitParam,
+    cursor: cursorParam,
   })
   .refine((query) => (query.near_lat === undefined) === (query.near_lng === undefined), {
     path: ['near_lat'],

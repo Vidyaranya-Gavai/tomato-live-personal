@@ -3,12 +3,13 @@ import { DispatchModule } from '../dispatch/dispatch.module.js';
 import { TrackingModule } from '../tracking/tracking.module.js';
 import { OrderLifecycleService } from './order-lifecycle.service.js';
 import { OrdersController } from './orders.controller.js';
+import { OrdersQueryService } from './orders-query.service.js';
 import { OrdersService } from './orders.service.js';
 
 @Module({
   imports: [DispatchModule, TrackingModule],
   controllers: [OrdersController],
-  providers: [OrdersService, OrderLifecycleService],
+  providers: [OrdersService, OrderLifecycleService, OrdersQueryService],
   exports: [OrdersService, OrderLifecycleService],
 })
 export class OrdersModule {}

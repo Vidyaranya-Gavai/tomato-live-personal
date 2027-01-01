@@ -1,5 +1,7 @@
 import { z } from 'zod';
+import { cursorParam, limitParam } from '../common/pagination/page.js';
 import { latitude, longitude } from '../common/validation/geo.js';
+import { blankIsAbsent } from '../common/validation/query.js';
 import { OrderStatus } from '../generated/prisma/enums.js';
 
 // The brief does not show the order body the automated tests send, so this is
@@ -42,3 +44,29 @@ export const changeStatusSchema = z.object({
   reason: z.string().trim().min(1).max(500).optional(),
 });
 export type ChangeStatusBody = z.infer<typeof changeStatusSchema>;
+
+const ALL_STATUSES: readonly string[] = Object.values(OrderStatus);
+
+// `?status=PLACED,ACCEPTED`: one status or several, any case. A word that is not a status is refused by name,
+// under the field `status`, rather than as "item 1 of an array".
+const statusFilter = z.string().transform((raw, ctx) => {
+  const wanted = [...new Set(raw.split(',').map((part) => part.trim().toUpperCase()).filter((part) => part !== ''))];
+  const unknown = wanted.filter((status) => !ALL_STATUSES.includes(status));
+  if (wanted.length === 0 || unknown.length > 0) {
+    const problem = unknown.length > 0 ? `Unknown status: ${unknown.join(', ')}` : 'No status given';
+    ctx.addIssue({ code: 'custom', message: `${problem}. Use a comma-separated list of: ${ALL_STATUSES.join(', ')}` });
+    return z.NEVER;
+  }
+  return wanted as OrderStatus[];
+});
+
+// The filters only narrow what the caller may already see: a customer asking for another customer's
+// restaurant_id or rider_id simply gets fewer (or no) orders, never someone else's.
+export const listOrdersQuerySchema = z.object({
+  status: blankIsAbsent(statusFilter.optional()).describe('One status or a comma-separated list, e.g. PLACED,ACCEPTED,READY'),
+  restaurant_id: blankIsAbsent(z.uuid().optional()),
+  rider_id: blankIsAbsent(z.uuid().optional()),
+  limit: limitParam,
+  cursor: cursorParam,
+});
+export type ListOrdersQuery = z.infer<typeof listOrdersQuerySchema>;
