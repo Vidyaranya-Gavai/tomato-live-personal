@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CommonModule } from './common/common.module.js';
 import { AppConfigModule } from './config/app-config.module.js';
@@ -32,6 +33,7 @@ import { TrackingModule } from './tracking/tracking.module.js';
     RestaurantsModule,
     PaymentsModule,
     RidersModule,
+    AdminModule,
     TrackingModule,
     SupportModule,
     HealthModule,

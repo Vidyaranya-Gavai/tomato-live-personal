@@ -87,7 +87,8 @@ next ping, jobs are re-queued by the recovery sweep, and streams re-read the dat
 | `payments` | The webhook: HMAC check on the raw bytes, idempotent by event id, marks the order PAID. Also the mock checkout (off by default): it signs an event for the order total and runs it through that same check and handler |
 | `location` | Rider pings (one Lua script), nearest-rider search, presence and the offline sweeper |
 | `dispatch` | The dispatch and offer-timeout queues and workers, candidate search, the offer transaction, accept and reject, the recovery sweep |
-| `riders` | Rider-facing endpoints: location, offers list, accept, reject |
+| `riders` | Rider-facing endpoints: location, own state (counts from PostgreSQL, last position from Redis), offers list, accept, reject |
+| `admin` | The ops dashboard: every rider with their state in one paged read (positions fetched in one Redis pipeline), and the day's overview (orders by status, average stage times, online riders), with the day's bounds worked out by PostgreSQL in the requested time zone |
 | `tracking` | SSE streams, the Redis pub/sub hub, the ETA estimate |
 | `support` | AI support: order facts, delay rules, the model's tools and loop, the grounding check, the ops delay report |
 | `rate-limit` | Redis-backed throttler storage and per-route limits |

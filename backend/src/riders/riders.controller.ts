@@ -20,7 +20,9 @@ import type { OrderJson } from '../orders/order.mapper.js';
 import { orderSchema } from '../orders/orders.responses.js';
 import { LIMITS, RateLimit } from '../rate-limit/rate-limit.decorators.js';
 import { type LocationPingBody, locationPingSchema, toPing } from './location.schemas.js';
-import { offerListSchema } from './riders.responses.js';
+import type { RiderStateJson } from './rider-state.js';
+import { RiderStateService } from './rider-state.service.js';
+import { offerListSchema, riderStateSchema } from './riders.responses.js';
 
 const RIDER_ID = {
   name: 'id',
@@ -41,6 +43,7 @@ export class RidersController {
   constructor(
     private readonly location: LocationService,
     private readonly offers: OffersService,
+    private readonly states: RiderStateService,
   ) {}
 
   @Post(':id/location')
@@ -67,6 +70,29 @@ export class RidersController {
   ): Promise<void> {
     onlyOwn(user, riderId, 'report your own location');
     await this.location.recordPing(riderId, toPing(body, Date.now()));
+  }
+
+  @Get(':id/state')
+  @Roles(Role.RIDER)
+  @ApiParam(RIDER_ID)
+  @ApiOperation({
+    summary: 'The rider’s own state',
+    description:
+      'What the rider app shows at the top of the screen: `status` (ONLINE while pinging), `capacity`, `active_load` ' +
+      '(orders accepted and not yet delivered), `reserved` (slots held by offers waiting for an answer) and the last ' +
+      'position the server has (`last_location`, `last_seen_at`). The counts and the status are the database’s, the ' +
+      'same values dispatch checks; the position is the last accepted ping even when it is old, so compare ' +
+      '`last_seen_at` with the clock to tell whether the rider is being heard. Both are null when no ping is stored. ' +
+      'Only the rider can read their own state.',
+  })
+  @ApiOkResponse({ description: 'The rider’s state', standardSchema: riderStateSchema })
+  @ApiErrorResponses(401, 403, 404, 429)
+  state(
+    @CurrentUser() user: AuthUser,
+    @UuidParam({ name: 'id', notFound: 'Rider not found' }) riderId: string,
+  ): Promise<RiderStateJson> {
+    onlyOwn(user, riderId, 'see your own state');
+    return this.states.get(riderId);
   }
 
   @Get(':id/offers')

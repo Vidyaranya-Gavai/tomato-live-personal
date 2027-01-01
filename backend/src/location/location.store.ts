@@ -102,6 +102,21 @@ end
 return stale
 `;
 
+// A rider's hash as Redis returns it (empty when there is none) read as a position.
+function toPosition(h: Record<string, string>): RiderPosition | null {
+  if (!h.lat || !h.lng || !h.ts) return null;
+  const optional = (value: string | undefined) => (value === undefined ? undefined : Number(value));
+  return {
+    lat: Number(h.lat),
+    lng: Number(h.lng),
+    heading: optional(h.heading),
+    speed: optional(h.speed),
+    accuracy: optional(h.accuracy),
+    updatedAtMs: Number(h.ts),
+    recordedAtMs: Number(h.recorded_at),
+  };
+}
+
 @Injectable()
 export class LocationStore {
   constructor(private readonly redis: RedisService) {}
@@ -146,18 +161,24 @@ export class LocationStore {
   }
 
   async get(riderId: string): Promise<RiderPosition | null> {
-    const h = await this.redis.hgetall(riderKey(riderId));
-    if (!h.lat || !h.lng || !h.ts) return null;
-    const optional = (value: string | undefined) => (value === undefined ? undefined : Number(value));
-    return {
-      lat: Number(h.lat),
-      lng: Number(h.lng),
-      heading: optional(h.heading),
-      speed: optional(h.speed),
-      accuracy: optional(h.accuracy),
-      updatedAtMs: Number(h.ts),
-      recordedAtMs: Number(h.recorded_at),
-    };
+    return toPosition(await this.redis.hgetall(riderKey(riderId)));
+  }
+
+  // The last known position of many riders in one round trip (a pipeline of reads, not one call each).
+  // Riders with nothing stored are left out of the map.
+  async getMany(riderIds: string[]): Promise<Map<string, RiderPosition>> {
+    const found = new Map<string, RiderPosition>();
+    if (riderIds.length === 0) return found;
+    const pipeline = this.redis.pipeline();
+    for (const riderId of riderIds) pipeline.hgetall(riderKey(riderId));
+    const replies = (await pipeline.exec()) ?? [];
+    replies.forEach(([error, hash], i) => {
+      // A failed read is an error, not "no position": with Redis down every rider would otherwise look silent.
+      if (error) throw error;
+      const position = toPosition(hash as Record<string, string>);
+      if (position) found.set(riderIds[i]!, position);
+    });
+    return found;
   }
 
   // The nearest riders to a point, closest first, who have been heard from recently.
