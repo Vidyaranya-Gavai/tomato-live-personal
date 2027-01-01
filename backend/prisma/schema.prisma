@@ -93,13 +93,36 @@ model Restaurant {
   lat         Float
   lng         Float
   avgPrepMin  Int      @default(12) @map("avg_prep_min")
+  // A closed restaurant takes no new orders and is left out of the public list.
+  isOpen      Boolean  @default(true) @map("is_open")
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
 
-  owner  User    @relation(fields: [ownerUserId], references: [id])
-  orders Order[]
+  owner     User       @relation(fields: [ownerUserId], references: [id])
+  orders    Order[]
+  menuItems MenuItem[]
 
   @@index([ownerUserId])
   @@map("restaurants")
+}
+
+// What a customer can order. An order copies the name and price of each line when it is placed
+// (orders.items), so changing or deleting a menu item never changes an order that already exists.
+// price >= 0 is a hand-written CHECK in the migration.
+model MenuItem {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  restaurantId String   @map("restaurant_id") @db.Uuid
+  name         String
+  description  String   @default("")
+  price        Decimal  @db.Decimal(10, 2)
+  isAvailable  Boolean  @default(true) @map("is_available")
+  sortOrder    Int      @default(0) @map("sort_order")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId, sortOrder])
+  @@map("menu_items")
 }
 
 // One row per rider user; the primary key is the user id.

@@ -11,6 +11,7 @@ import { PaymentsModule } from './payments/payments.module.js';
 import { QueueModule } from './queue/queue.module.js';
 import { RateLimitModule } from './rate-limit/rate-limit.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { RestaurantsModule } from './restaurants/restaurants.module.js';
 import { RidersModule } from './riders/riders.module.js';
 import { SupportModule } from './support/support.module.js';
 import { TrackingModule } from './tracking/tracking.module.js';
@@ -28,6 +29,7 @@ import { TrackingModule } from './tracking/tracking.module.js';
     LocationModule,
     EvalModule,
     OrdersModule,
+    RestaurantsModule,
     PaymentsModule,
     RidersModule,
     TrackingModule,

@@ -16,7 +16,16 @@ export interface PricedOrder {
 // Decimal(10,2) holds up to 99,999,999.99.
 const MAX_TOTAL_PAISE = 9_999_999_999;
 
-const toPaise = (rupees: number) => Math.round(rupees * 100);
+export const toPaise = (rupees: number) => Math.round(rupees * 100);
+
+// The one place the size limit is enforced, so both ways of pricing an order obey it.
+export function assertTotalWithinLimit(totalPaise: number): void {
+  if (totalPaise > MAX_TOTAL_PAISE) {
+    throw new AppException('VALIDATION_FAILED', 'Request validation failed', {
+      errors: [{ field: 'total', message: 'Order total is too large' }],
+    });
+  }
+}
 
 // The total is computed here from the line items, never read from the client when
 // the items are priced. Without priced items, an explicit `total` is used so an
@@ -31,11 +40,7 @@ export function priceOrder(body: Pick<CreateOrderBody, 'items' | 'total'>): Pric
   const fromItems = items.reduce((sum, item) => sum + toPaise(item.price) * item.quantity, 0);
   const totalPaise = fromItems > 0 ? fromItems : toPaise(body.total ?? 0);
 
-  if (totalPaise > MAX_TOTAL_PAISE) {
-    throw new AppException('VALIDATION_FAILED', 'Request validation failed', {
-      errors: [{ field: 'total', message: 'Order total is too large' }],
-    });
-  }
+  assertTotalWithinLimit(totalPaise);
   return { items, totalPaise };
 }
 

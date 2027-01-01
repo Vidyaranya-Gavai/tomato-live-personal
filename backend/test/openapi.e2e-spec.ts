@@ -15,7 +15,11 @@ type Operation = {
 };
 
 // Routes whose success answer has no JSON body to describe.
-const NO_BODY = new Set(['POST /api/riders/{id}/location 204', 'POST /api/riders/{id}/offers/{offerId}/reject 204']);
+const NO_BODY = new Set([
+  'POST /api/riders/{id}/location 204',
+  'POST /api/riders/{id}/offers/{offerId}/reject 204',
+  'DELETE /api/restaurants/{id}/menu-items/{itemId} 204',
+]);
 // Served by Swagger itself; its body is this very document.
 const SELF = 'GET /docs-json';
 
@@ -66,7 +70,7 @@ describe('OpenAPI document (e2e)', () => {
   });
 
   it('names the shared shapes so clients can import them', () => {
-    for (const name of ['Order', 'AuthResult', 'User', 'Offer', 'OfferList', 'SupportAnswer', 'DelayReport', 'TrackingState', 'TrackingEnd']) {
+    for (const name of ['Order', 'AuthResult', 'User', 'Offer', 'OfferList', 'SupportAnswer', 'DelayReport', 'TrackingState', 'TrackingEnd', 'Restaurant', 'RestaurantList', 'RestaurantWithMenu', 'MenuItem', 'MyRestaurants']) {
       expect(doc.components.schemas[name], name).toBeDefined();
     }
     expect(doc.paths['/api/orders/{id}'].get.responses?.['200'].content?.['application/json'].schema).toEqual({
