@@ -1,0 +1,30 @@
+{
+  "name": "tomato-live-frontend",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The four Tomato Live web apps (customer, restaurant, rider, admin) and the packages they share",
+  "packageManager": "npm@11.6.2",
+  "engines": {
+    "node": ">=22"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "concurrently --kill-others-on-fail --names customer,restaurant,rider,admin --prefix-colors green,yellow,cyan,magenta \"npm run dev -w @tomato/customer\" \"npm run dev -w @tomato/restaurant\" \"npm run dev -w @tomato/rider\" \"npm run dev -w @tomato/admin\"",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "format": "prettier --check .",
+    "format:write": "prettier --write .",
+    "turbo": "turbo run"
+  },
+  "devDependencies": {
+    "@tomato/config": "*",
+    "concurrently": "^10.1.0",
+    "prettier": "^3.10.3",
+    "turbo": "^2.11.19"
+  }
+}

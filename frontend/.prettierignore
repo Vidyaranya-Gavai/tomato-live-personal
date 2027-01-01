@@ -1,0 +1,11 @@
+node_modules
+.next
+.turbo
+out
+coverage
+playwright-report
+test-results
+package-lock.json
+next-env.d.ts
+# generated from the backend's OpenAPI document (added with the API package)
+packages/api/src/schema.d.ts

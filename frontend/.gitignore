@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+
+# build output and caches
+.next/
+.turbo/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# environment (never commit secrets; the template is .env.example)
+.env
+.env.*
+!.env.example
+
+# tests
+coverage/
+playwright-report/
+test-results/
+
+# hosting
+.vercel/
+
+# logs
+*.log
+npm-debug.log*
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
