@@ -10,9 +10,8 @@ const nextConfig: NextConfig = {
   // Do not let 'next dev' write AGENTS.md into each app folder.
   agentRules: false,
   experimental: { agentUpgrade: false },
-  // Workspace packages are TypeScript source with no build step. List each one this app imports,
-  // for example ['@tomato/ui'].
-  transpilePackages: [],
+  // Workspace packages are TypeScript source with no build step. List each one this app imports.
+  transpilePackages: ['@tomato/api', '@tomato/auth'],
 };
 
 export default nextConfig;

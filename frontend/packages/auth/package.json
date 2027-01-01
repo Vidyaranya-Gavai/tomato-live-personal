@@ -1,0 +1,31 @@
+{
+  "name": "@tomato/auth",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Sessions for the four apps: the sign-in cookie, the backend proxy route handler, the route guard and a server-side API client",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./client": "./src/client.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@tomato/api": "*"
+  },
+  "peerDependencies": {
+    "next": "^16.5.3"
+  },
+  "devDependencies": {
+    "@tomato/config": "*",
+    "@types/node": "^24.0.0",
+    "eslint": "^9.39.5",
+    "next": "^16.5.3",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
